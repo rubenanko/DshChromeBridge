@@ -150,7 +150,7 @@ async function refreshStatus() {
     const h = await res.json();
     dot.className = 'dot ok';
     title.textContent = 'Bridge reachable';
-    sub.textContent = `v${h.version} · pending ${h.pending} · running ${h.claimed} · done ${h.done}${h.auth ? ' · token active' : ''}`;
+    sub.textContent = `v${h.version} · pending ${h.pending} · running ${h.claimed} · done ${h.done}${h.extensionAuth ? ' · extension token active' : ''}`;
   } catch {
     dot.className = 'dot ko';
     title.textContent = 'Bridge unreachable';

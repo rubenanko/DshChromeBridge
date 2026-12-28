@@ -569,15 +569,20 @@ async function handleJob(job) {
       return;
     }
 
+    let screenshot;
     if (spec.screenshot) {
       try {
-        data.screenshot = await captureTabScreenshot(tabId);
+        screenshot = await captureTabScreenshot(tabId);
       } catch (e) {
         console.warn('[relay] screenshot failed:', e);
       }
     }
 
-    await postResult(id, { ok: true, data });
+    // Send the screenshot top-level, next to `data` — the bridge reads
+    // `body.screenshot` (and, defensively, `body.data.screenshot`). Putting
+    // it only on `data` used to lose it: sanitizeResult drops unknown
+    // `data` fields, so the agent never got a file.
+    await postResult(id, { ok: true, data, ...(screenshot ? { screenshot } : {}) });
   } catch (e) {
     console.error('[relay] job', id, 'failed:', e);
     try {
@@ -621,7 +626,10 @@ async function pollOnce() {
   await janitor(); // runs even with the relay paused: idle tabs still close
   if (!settings.relayEnabled) return;
   try {
-    const data = await bridgeFetch('/jobs/pending');
+    // Send the extension token when configured: /jobs/pending requires
+    // X-Bridge-Token whenever the bridge runs with BRIDGE_TOKEN. (postResult
+    // already did; pollOnce used to call bridgeFetch bare and got 401.)
+    const data = await bridgeFetch('/jobs/pending', { headers: authHeaders() });
     for (const job of data.jobs || []) enqueue(job);
   } catch {
     /* bridge unreachable: retry on the next tick */
